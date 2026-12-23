@@ -1,0 +1,57 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t('step_baggage') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="two-col">
+  <form method="post" class="card reveal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1>{{ t('step_baggage') }}</h1>
+    <p class="muted">{{ t('bag_free_intro') }}</p>
+    <ul class="included">
+      {% for key in included %}<li>✓ {{ t(key) }}</li>{% endfor %}
+    </ul>
+
+    <h3>{{ t('bag_extras') }}</h3>
+    <p class="muted">{{ t('bag_limit', n=trip.passengers * 2) }}{% if trip.legs|length == 2 %} {{ t('bag_both_flights') }}{% endif %}</p>
+    {% for field, price in baggage.items() %}
+    <div class="extra">
+      <div><b>{{ t('bagname_' + field) }}</b><br><small class="muted">{{ t('bag_each', price=price) }}</small></div>
+      <div class="stepper">
+        <button class="pill pill-round" type="button" data-step="-1" data-for="{{ field }}" aria-label="−">−</button>
+        <input type="number" id="{{ field }}" name="{{ field }}" value="{{ trip.bags[field] }}"
+               min="0" max="{{ trip.passengers * 2 }}" data-price="{{ price * trip.legs|length }}" aria-label="{{ t('bagname_' + field) }}">
+        <button class="pill pill-round" type="button" data-step="1" data-for="{{ field }}" aria-label="+">+</button>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="actions">
+      <a class="link" href="{{ url_for('explore_page', origin=trip.flight.origin, destination=trip.flight.destination, date=trip.day.isoformat(), passengers=trip.passengers) }}">← {{ t('change_flight') }}</a>
+      <button class="pill pill-sun" type="submit"><span>{{ t('continue') }} · $<span id="bag-total">{{ trip.total }}</span></span></button>
+    </div>
+    {% if not g.user %}<p class="muted small">{{ t('bag_login_next') }}</p>{% endif %}
+  </form>
+  {% include "summary.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Live total while changing baggage. The server calculates the real total again.
+  const fareTotal = {{ fares_total }};
+  const inputs = document.querySelectorAll('.extra input');
+  function updateTotal() {
+    let total = fareTotal;
+    inputs.forEach(i => {
+      i.value = Math.max(0, Math.min(Number(i.max), Number(i.value) || 0));
+      total += Number(i.value) * Number(i.dataset.price);
+    });
+    document.getElementById('bag-total').textContent = total;
+  }
+  document.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.for);
+    input.value = Number(input.value) + Number(btn.dataset.step);
+    updateTotal();
+    pop(input);
+  }));
+  inputs.forEach(i => i.addEventListener('input', updateTotal));
+</script>
+{% endblock %}

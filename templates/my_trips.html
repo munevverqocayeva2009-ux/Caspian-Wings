@@ -1,0 +1,25 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t('my_trips') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<h1>{{ t('my_trips') }}</h1>
+{% if not trips %}
+  <div class="card reveal"><p>{{ t('no_trips') }}</p><a class="pill pill-sun" href="{{ url_for('explore_page') }}">{{ t('find_flight') }}</a></div>
+{% endif %}
+<div class="trip-list">
+  {% for tr in trips %}
+  <a class="card trip reveal" href="{{ url_for('ticket', reference=tr.reference) if tr.status == 'paid' else url_for('choose_seats', reference=tr.reference) }}">
+    <div>
+      <b>{{ tr.origin_city }} {{ '⇄' if tr.return_day else '→' }} {{ tr.destination_city }}</b><br>
+      <small class="muted">{{ fmt_date(tr.day, 'short') }}{% if tr.return_day %} – {{ fmt_date(tr.return_day, 'short') }}{% endif %}
+        · {{ tr.flight_number }} · {{ t('pax_n', n=tr.passengers) if tr.passengers > 1 else t('pax_1') }}</small>
+    </div>
+    <div class="trip-right">
+      <span class="mono">{{ tr.reference }}</span>
+      {% if tr.status == 'paid' %}<span class="badge badge-paid">{{ t('status_paid') }}</span>
+      {% elif tr.is_expired %}<span class="badge badge-expired">{{ t('status_expired') }}</span>
+      {% else %}<span class="badge badge-pending">{{ t('status_pending') }}</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

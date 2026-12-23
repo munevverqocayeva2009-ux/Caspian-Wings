@@ -1,0 +1,59 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t('step_pass') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="ticket-head">
+  <h1>{% if is_new %}{{ t('going_to', city=destination) }}{% else %}{{ t('your_passes') }}{% endif %}</h1>
+  <p class="muted">{{ t('booking_ref') }} <b class="mono">{{ booking.reference }}</b> · {{ t('paid_with', total=booking.total_price, card=booking.paid_with) }}</p>
+  <button type="button" class="pill pill-small" id="download-all">⬇ {{ t('download_all') }}</button>
+</div>
+
+<div class="printer" aria-hidden="true"><div class="printer-slot"></div></div>
+<div class="passes" id="passes" data-animate="{{ 1 if is_new else 0 }}">
+  {% for p in passes %}
+  <div class="pass-wrap">
+  <article class="pass" data-file="CaspianWings-{{ booking.reference }}-{{ p.flight.flight_number }}-{{ p.seat }}">
+    <div class="pass-main">
+      <div class="pass-top">
+        <span class="pass-brand">✈ Caspian Wings</span>
+        <span class="pass-class">{{ t('outbound') if p.leg == 'out' else t('return') }} · {{ t('economy') }}</span>
+      </div>
+      <div class="pass-route">
+        <div><b>{{ p.flight.origin }}</b><small>{{ p.flight.origin_city }}</small></div>
+        <div class="pass-plane">
+          <svg viewBox="0 0 120 20" aria-hidden="true"><line x1="0" y1="10" x2="120" y2="10"/></svg>
+          <span>✈</span>
+        </div>
+        <div><b>{{ p.flight.destination }}</b><small>{{ p.flight.destination_city }}</small></div>
+      </div>
+      <dl class="pass-grid">
+        <div><dt>{{ t('passenger') }}</dt><dd>{{ p.person.first_name | upper }} {{ p.person.last_name | upper }}</dd></div>
+        <div><dt>{{ t('date') }}</dt><dd>{{ fmt_date(p.day, 'short') }}</dd></div>
+        <div><dt>{{ t('flight') }}</dt><dd>{{ p.flight.flight_number }}</dd></div>
+        <div><dt>{{ t('departs') }}</dt><dd>{{ p.flight.depart_time }}</dd></div>
+        <div><dt>{{ t('boarding') }}</dt><dd>{{ p.boarding }}</dd></div>
+        <div><dt>{{ t('gate') }}</dt><dd>{{ p.gate }}</dd></div>
+        <div><dt>{{ t('seat') }}</dt><dd class="pass-seat">{{ p.seat }}</dd></div>
+        <div><dt>{{ t('passport') }}</dt><dd>{{ p.person.passport_no }}</dd></div>
+      </dl>
+    </div>
+    <div class="pass-stub">
+      <small>{{ t('seat') }}</small><b>{{ p.seat }}</b>
+      <small>{{ t('flight') }}</small><span>{{ p.flight.flight_number }}</span>
+      <div class="barcode" data-code="{{ booking.reference }}{{ p.seat }}{{ p.leg }}"></div>
+      <span class="mono">{{ booking.reference }}</span>
+    </div>
+  </article>
+  <button type="button" class="pill pill-small download-one">⬇ {{ t('download_photo') }}</button>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="actions actions-center">
+  <button class="pill" type="button" onclick="window.print()">{{ t('print') }}</button>
+  <a class="pill pill-sun" href="{{ url_for('explore_page') }}">{{ t('book_another') }}</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/html2canvas.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ticket.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t('settings') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+{% set initials = (g.user.name.split()[0][0] ~ (g.user.name.split()[-1][0] if g.user.name.split()|length > 1 else ''))|upper %}
+
+<header class="settings-head reveal">
+  <div class="avatar" aria-hidden="true">{{ initials }}</div>
+  <div>
+    <p class="eyebrow"><span></span>{{ t('settings') }}</p>
+    <h1>{{ g.user.name }}</h1>
+    <p class="muted">
+      {{ g.user.email }}
+      <span class="badge">✓ {{ t('verified') }}</span>
+      {% if member_since %}<span class="dot-sep">·</span>{{ t('member_since', date=month_year(member_since.month, member_since.year)) }}{% endif %}
+    </p>
+  </div>
+</header>
+
+<div class="settings-layout">
+  <nav class="settings-nav" aria-label="{{ t('settings') }}">
+    <a href="#overview">{{ t('overview') }}</a>
+    <a href="#profile">{{ t('profile') }}</a>
+    <a href="#preferences">{{ t('preferences') }}</a>
+    <a href="#security">{{ t('security') }}</a>
+    <a href="#saved">{{ t('saved_details') }}</a>
+    <a href="#danger" class="danger">{{ t('delete_account') }}</a>
+  </nav>
+
+  <div class="settings-main">
+    {# ---------- Overview ---------- #}
+    <section class="card reveal" id="overview">
+      <h2>{{ t('overview') }}</h2>
+      <div class="stats">
+        <div><b>{{ overview.trips }}</b><span>{{ t('stat_trips') }}</span></div>
+        <div><b>{{ overview.upcoming }}</b><span>{{ t('stat_upcoming') }}</span></div>
+        <div><b>{{ overview.cities }}</b><span>{{ t('stat_cities') }}</span></div>
+        <div><b>${{ "{:,}".format(overview.spent) }}</b><span>{{ t('stat_spent') }}</span></div>
+      </div>
+      {% set n = overview.next %}
+      {% if n %}
+      <div class="next-trip">
+        <div>
+          <small class="label">{{ t('next_trip') }}</small>
+          <p class="next-route">{{ n.from }} <span aria-hidden="true">→</span> {{ n.to }}</p>
+          <p class="muted small">{{ fmt_date(n.day) }} · {{ n.time }} ·
+            {{ t('today') if n.days_left == 0 else t('tomorrow') if n.days_left == 1 else t('in_days', n=n.days_left) }}
+            · <span class="ref">{{ n.reference }}</span></p>
+        </div>
+        <a class="pill pill-small pill-sun" href="{{ url_for('ticket', reference=n.reference) }}">{{ t('view_pass') }}</a>
+      </div>
+      {% else %}
+      <div class="next-trip empty">
+        <p class="muted">{{ t('no_upcoming') }}</p>
+        <a class="pill pill-small pill-sun" href="{{ url_for('explore_page') }}">{{ t('book_flight') }}</a>
+      </div>
+      {% endif %}
+    </section>
+
+    {# ---------- Profile ---------- #}
+    <section class="card reveal" id="profile">
+      <h2>{{ t('profile') }}</h2>
+      <form method="post" action="{{ url_for('account.update_profile') }}" class="settings-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-row">
+          <label class="field"><span>{{ t('your_name') }}</span>
+            <input name="name" value="{{ g.user.name }}" required minlength="2" maxlength="60" autocomplete="name"></label>
+          <label class="field"><span>{{ t('email') }}</span>
+            <input value="{{ g.user.email }}" disabled aria-describedby="email-note"></label>
+        </div>
+        <p class="muted small" id="email-note">{{ t('email_fixed_note') }}</p>
+        <button class="pill pill-small pill-sun" type="submit">{{ t('save') }}</button>
+      </form>
+    </section>
+
+    {# ---------- Preferences ---------- #}
+    <section class="card reveal" id="preferences">
+      <h2>{{ t('preferences') }}</h2>
+      <div class="pref-row">
+        <div><b>{{ t('language') }}</b></div>
+        <div class="lang-big">
+          {% for code, name in languages.items() %}
+            <a class="pill pill-small {{ 'pill-sun' if code == lang }}" href="{{ url_for('auth.set_language', code=code) }}"
+               {% if code == lang %}aria-current="true"{% endif %}>{{ name }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('account.update_preferences') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="pref-row">
+          <div><label for="home-airport"><b>{{ t('home_airport') }}</b></label><p class="muted small">{{ t('home_airport_note') }}</p></div>
+          <div class="field"><select id="home-airport" name="home_airport">
+            {% for code, name in airports %}<option value="{{ code }}" {{ 'selected' if code == g.user.home_airport }}>{{ name }} ({{ code }})</option>{% endfor %}
+          </select></div>
+        </div>
+        <fieldset class="pref-row">
+          <legend class="sr-only">{{ t('seat_pref') }}</legend>
+          <div><b aria-hidden="true">{{ t('seat_pref') }}</b><p class="muted small">{{ t('seat_pref_note') }}</p></div>
+          <div class="segmented">
+            {% for value, key in [('', 'seat_any'), ('window', 'feat_window'), ('aisle', 'feat_aisle')] %}
+            <label><input type="radio" name="seat_pref" value="{{ value }}" {{ 'checked' if g.user.seat_pref == value }}><span>{{ t(key) }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="pref-row">
+          <label class="switch"><input type="checkbox" name="booking_emails" value="1" {{ 'checked' if g.user.booking_emails }}>
+            <span class="track" aria-hidden="true"></span><span>{{ t('booking_emails') }}</span></label>
+        </div>
+        <button class="pill pill-small pill-sun" type="submit">{{ t('save_preferences') }}</button>
+      </form>
+    </section>
+
+    {# ---------- Sign-in & security ---------- #}
+    <section class="card reveal" id="security">
+      <h2>{{ t('security') }}</h2>
+      <div class="pref-row">
+        <div><b>{{ t('signin_methods') }}</b><p class="muted small">{{ t('lockout_note') }}</p></div>
+        <ul class="methods">
+          <li><span>{{ t('password') }}</span><span class="badge">{{ t('method_on') }}</span></li>
+          <li><span>{{ t('method_code') }}</span><span class="badge">{{ t('method_on') }}</span></li>
+        </ul>
+      </div>
+      <div class="pref-row">
+        <div><b>{{ t('password') }}</b><p class="muted small">{{ t('pw_change_intro') }}</p></div>
+        <form method="post" action="{{ url_for('account.password_send') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="pill pill-small" type="submit">{{ t('send_code_change_pw') }}</button>
+        </form>
+      </div>
+      <div class="pref-row">
+        <div><b>{{ t('last_signin') }}</b><p class="muted small">{% if last_login %}{{ fmt_date(last_login.date()) }} · {{ last_login.strftime('%H:%M') }}{% else %}—{% endif %}</p></div>
+        <a class="pill pill-small" href="{{ url_for('auth.logout') }}">{{ t('log_out') }}</a>
+      </div>
+    </section>
+
+    {# ---------- Saved details ---------- #}
+    <div class="saved-grid" id="saved">
+      <section class="card reveal" id="identities">
+        <div class="section-head">
+          <h2>{{ t('saved_identities') }}</h2>
+          <a class="pill pill-small pill-sun" href="{{ url_for('account.new_identity') }}">+ {{ t('add') }}</a>
+        </div>
+        {% if not identities %}<p class="muted">{{ t('none_saved') }}</p>{% endif %}
+        <ul class="saved-list">
+          {% for i in identities %}
+          <li>
+            <div><b>{{ i.label }}</b><br><small class="muted">{{ i.first_name }} {{ i.last_name }} · {{ i.passport_no }} · {{ nationality_name(i.nationality) }}</small></div>
+            <div class="row-actions">
+              <a class="link" href="{{ url_for('account.edit_identity', identity_id=i.id) }}">{{ t('edit') }}</a>
+              <form method="post" action="{{ url_for('account.delete_identity', identity_id=i.id) }}" data-confirm="{{ t('confirm_delete') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="link link-button danger">{{ t('delete') }}</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card reveal" id="cards">
+        <div class="section-head">
+          <h2>{{ t('saved_cards') }}</h2>
+          <a class="pill pill-small pill-sun" href="{{ url_for('account.new_card') }}">+ {{ t('add') }}</a>
+        </div>
+        {% if not cards %}<p class="muted">{{ t('none_saved') }}</p>{% endif %}
+        <ul class="saved-list">
+          {% for c in cards %}
+          <li>
+            <div><b>{{ c.label }}</b><br><small class="muted">{{ c.brand }} •••• {{ c.last4 }} · {{ c.expiry }} · {{ t('balance') }} ${{ c.balance }}</small></div>
+            <div class="row-actions">
+              <a class="link" href="{{ url_for('account.edit_card', card_id=c.id) }}">{{ t('edit') }}</a>
+              <form method="post" action="{{ url_for('account.delete_card', card_id=c.id) }}" data-confirm="{{ t('confirm_delete') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="link link-button danger">{{ t('delete') }}</button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    {# ---------- Delete account ---------- #}
+    <section class="card reveal danger-zone" id="danger">
+      <h2>{{ t('delete_account') }}</h2>
+      <p class="muted small">{{ t('delete_account_intro') }}</p>
+      <form method="post" action="{{ url_for('account.delete_account') }}" data-confirm="{{ t('confirm_delete_account') }}" class="danger-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field"><span>{{ t('password') }}</span><input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="pill danger-btn" type="submit">{{ t('delete_account') }}</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

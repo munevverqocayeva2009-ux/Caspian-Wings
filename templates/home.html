@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block body_class %}home{{ ' intro' if intro }}{% endblock %}
+{% block title %}{{ t('home_title') }}{% endblock %}
+{% block robots %}<meta name="robots" content="index, follow">{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block route %}
+<div class="route-wrap">
+  <div class="route" id="route">
+    <button class="pill pill-end" id="pick-from" type="button" aria-haspopup="listbox">
+      <small>{{ t('from') }}</small><b data-empty="{{ t('choose_city') }}">{{ t('choose_city') }}</b>
+    </button>
+    <svg class="route-arrow" id="route-arrow" viewBox="0 0 80 24" aria-hidden="true">
+      <line x1="12" y1="12" x2="66" y2="12"/><polyline points="58,4 70,12 58,20"/>
+      <polyline class="back-head" points="22,4 10,12 22,20"/>
+    </svg>
+    <button class="pill pill-end" id="pick-to" type="button" aria-haspopup="listbox">
+      <small>{{ t('to') }}</small><b data-empty="{{ t('choose_city') }}">{{ t('choose_city') }}</b>
+    </button>
+  </div>
+  <div class="route-tools">
+    <button class="pill pill-round" id="swap" type="button" title="{{ t('swap') }}" aria-label="{{ t('swap') }}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg></button>
+    <button class="pill pill-round" id="reset" type="button" title="{{ t('start_again') }}" aria-label="{{ t('start_again') }}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
+
+  <div class="picker card" id="picker" hidden>
+    <label class="sr-only" for="picker-input">{{ t('search_airports') }}</label>
+    <input id="picker-input" type="text" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="picker-list" aria-autocomplete="list">
+    <ul id="picker-list" role="listbox"></ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="intro-bg" aria-hidden="true"></div>
+<div id="globe" aria-label="{{ t('globe_label') }}"></div>
+
+<main id="main">
+{% if intro %}
+<section class="hero" id="hero" aria-labelledby="hero-title">
+  <p class="eyebrow"><span></span>{{ t('hero_eyebrow') }}</p>
+  <h1 class="hero-title" id="hero-title">{{ t('hero_l1') }}<br><em>{{ t('hero_l2') }}</em><br>{{ t('hero_l3') }}</h1>
+  <p class="hero-text">{{ t('hero_text') }}</p>
+  <div class="hero-actions">
+    <a class="btn btn-dark" id="get-started" href="{{ url_for('explore_page') }}">{{ t('get_started') }}</a>
+    <a class="btn btn-outline" href="{{ url_for('my_trips') }}">{{ t('manage_booking') }}</a>
+  </div>
+  <div class="featured" aria-label="{{ t('featured_title') }}">
+    <p class="featured-title">{{ t('featured_title') }}</p>
+    <ul>
+      {% for f in featured %}
+      <li><a href="{{ url_for('explore_page', origin='GYD', destination=f.code) }}">
+        <b>{{ f.city }}</b><span>{{ t('from_price', price=f.price) }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <footer class="hero-footer">
+    <div class="hero-links">
+      <a href="{{ url_for('privacy') }}">{{ t('privacy') }}</a>
+      <a href="{{ url_for('terms') }}">{{ t('terms') }}</a>
+    </div>
+    <span>© 2026 Caspian Wings · {{ t('footer_note') }}</span>
+  </footer>
+</section>
+{% endif %}
+<h1 class="sr-only" id="explore-title" {% if intro %}hidden{% endif %}>{{ t('choose_flight') }}</h1>
+<p class="hint" id="hint"></p>
+
+<section class="panel" id="panel" aria-label="{{ t('choose_flight') }}">
+  <div class="panel-inner">
+    <div class="panel-head">
+      <div>
+        <h2 id="panel-title"></h2>
+        <p class="muted" id="panel-sub">{{ t('pick_day') }}</p>
+      </div>
+      <button class="pill" id="panel-close" type="button">{{ t('back_to_globe') }}</button>
+    </div>
+
+    <div class="panel-tools">
+      <div class="toggle" role="radiogroup" aria-label="{{ t('trip_type') }}">
+        <button type="button" class="active" data-trip="one" role="radio" aria-checked="true">{{ t('one_way') }}</button>
+        <button type="button" data-trip="round" role="radio" aria-checked="false">{{ t('round_trip') }}</button>
+      </div>
+      <div class="stepper" aria-label="{{ t('passengers') }}">
+        <span>{{ t('passengers') }}</span>
+        <button class="pill pill-round" id="pax-minus" type="button" aria-label="−">−</button>
+        <output id="pax">1</output>
+        <button class="pill pill-round" id="pax-plus" type="button" aria-label="+">+</button>
+      </div>
+      <ul class="legend">
+        <li><i class="green"></i>{{ t('colour_green') }}</li>
+        <li><i class="yellow"></i>{{ t('colour_yellow') }}</li>
+        <li><i class="red"></i>{{ t('colour_red') }}</li>
+        <li><i class="dot"></i>{{ t('holiday') }}</li>
+      </ul>
+    </div>
+
+    <div class="chosen-out" id="chosen-out" hidden>
+      <span class="tag">{{ t('outbound') }}</span>
+      <span id="chosen-out-text"></span>
+      <button type="button" class="link" id="change-out">{{ t('change') }}</button>
+    </div>
+
+    <div class="book-area">
+      <div class="calendar" id="calendar"></div>
+
+      <div class="flights" id="flights" hidden>
+        <h3 id="flights-title"></h3>
+        <div id="flight-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.AIRPORTS = {{ airports | tojson }};
+  window.MAX_PASSENGERS = {{ max_passengers }};
+  window.WEEKDAYS = {{ weekdays | tojson }};
+  window.INTRO = {{ 'true' if intro else 'false' }};
+  window.HOME_AIRPORT = {{ (g.user.home_airport if g.user else '') | tojson }};   // Settings -> Home airport
+</script>
+<script src="{{ url_for('static', filename='vendor/globe.gl.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

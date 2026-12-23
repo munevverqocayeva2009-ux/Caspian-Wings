@@ -1,0 +1,19 @@
+{# The trip and the bill. Used on several pages. Needs "trip". #}
+<aside class="card summary">
+  <h3>{{ t('your_trip') }}</h3>
+  {% for leg in trip.legs %}
+  <div class="summary-leg">
+    {% if trip.legs|length > 1 %}<span class="tag">{{ t('outbound') if loop.first else t('return') }}</span>{% endif %}
+    <p class="summary-route"><b>{{ leg.flight.origin }}</b> → <b>{{ leg.flight.destination }}</b><br>
+      <small>{{ leg.flight.origin_city }} – {{ leg.flight.destination_city }}</small></p>
+    <p>{{ fmt_date(leg.day) }}<br>{{ leg.flight.flight_number }} · {{ leg.flight.depart_time }} → {{ leg.flight.arrive_time }}</p>
+  </div>
+  {% endfor %}
+  <p>{{ t('pax_n', n=trip.passengers) if trip.passengers > 1 else t('pax_1') }}</p>
+  <table class="bill">
+    {% for key, values, amount in trip.lines %}
+      <tr><td>{% if key.startswith('bag_') %}{{ t('bagname_' + key[4:]) }} × {{ values.n }}{% if values.flights == 2 %} · {{ t('both_flights') }}{% endif %}{% else %}{{ t(key, **values) }}{% endif %}</td><td>${{ amount }}</td></tr>
+    {% endfor %}
+    <tr class="bill-total"><td>{{ t('total') }}</td><td>${{ trip.total }}</td></tr>
+  </table>
+</aside>

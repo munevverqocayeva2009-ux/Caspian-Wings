@@ -1,0 +1,9 @@
+{% extends "sheet.html" %}
+{% block title %}{{ title or "Caspian Wings" }}{% endblock %}
+{% block sheet %}
+<div class="card reveal narrow">
+  <h1>{{ title or "Caspian Wings" }}</h1>
+  <p>{{ message }}</p>
+  <a class="pill pill-sun" href="{{ url_for('explore_page') }}">{{ t('back_to_globe') }}</a>
+</div>
+{% endblock %}

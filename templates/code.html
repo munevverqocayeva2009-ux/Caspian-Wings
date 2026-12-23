@@ -1,0 +1,25 @@
+{% extends "sheet.html" %}
+{% from "_macros.html" import code_boxes with context %}
+{# mode: verify (new account) / reset (forgot password) / change (from settings) #}
+{% block title %}{{ t('code_title') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="auth">
+  <form method="post" class="card reveal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1>{{ t('verify_title') if mode == 'verify' else t('login_code_title') if mode == 'login' else t('reset_title') }}</h1>
+    <p>{{ t('code_intro', email=email) }}</p>
+    {{ code_boxes() }}
+    {% if mode not in ('verify', 'login') %}
+    <label class="field"><span>{{ t('new_password') }}</span><input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+    <label class="field"><span>{{ t('password_again') }}</span><input name="confirm" type="password" required minlength="6" autocomplete="new-password"></label>
+    {% endif %}
+    <button class="pill pill-sun pill-block" type="submit">{{ t('confirm') }}</button>
+  </form>
+  <form method="post" class="center resend"
+        action="{{ url_for('auth.resend_code') if mode == 'verify' else url_for('auth.resend_login_code') if mode == 'login' else url_for('auth.resend_reset') if mode == 'reset' else url_for('account.password_send') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span class="muted small">{{ t('no_code') }}</span>
+    <button type="submit" class="link link-button">{{ t('send_again') }}</button>
+  </form>
+</div>
+{% endblock %}

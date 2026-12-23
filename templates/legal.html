@@ -1,0 +1,16 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t(page) }} · Caspian Wings{% endblock %}
+{% block description %}{{ t(page + '_description') }}{% endblock %}
+{% block robots %}<meta name="robots" content="index, follow">{% endblock %}
+{% block sheet %}
+<article class="legal narrow reveal">
+  <p class="eyebrow"><span></span>Caspian Wings</p>
+  <h1>{{ t(page) }}</h1>
+  {% for heading, text in legal_text(page) %}
+    <h2>{{ heading }}</h2>
+    <p>{{ text }}</p>
+  {% endfor %}
+  {% if contact %}<h2>{{ t('contact') }}</h2><p><a href="mailto:{{ contact }}">{{ contact }}</a></p>{% endif %}
+  <p class="muted small">{{ t('last_updated') }}: 22.12.2026</p>
+</article>
+{% endblock %}

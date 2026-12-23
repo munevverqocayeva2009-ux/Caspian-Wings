@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# Layout for every booking and account page: a light page with the step bar on top #}
+{% block content %}
+<main class="sheet" id="main">
+  <div class="sheet-inner">
+    {% if step %}
+    <ol class="steps" aria-label="{{ t('steps') }}">
+      {% set urls = step_urls or {} %}
+      {% for key in ["step_baggage", "step_passengers", "step_seats", "step_payment", "step_pass"] %}
+        {% set n = loop.index %}
+        <li class="{{ 'done' if n < step or (n in urls and n != step) }} {{ 'current' if n == step }}" {% if n == step %}aria-current="step"{% endif %}>
+          {% if n in urls and n != step %}
+            <a href="{{ urls[n] }}"><span>{{ '%02d' % n }}</span>{{ t(key) }}</a>
+          {% else %}
+            <span>{{ '%02d' % n }}</span>{{ t(key) }}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    {% block sheet %}{% endblock %}
+  </div>
+</main>
+{% endblock %}

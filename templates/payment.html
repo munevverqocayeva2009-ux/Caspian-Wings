@@ -1,0 +1,76 @@
+{% extends "sheet.html" %}
+{% from "_macros.html" import card_fields with context %}
+{% block title %}{{ t('step_payment') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="two-col">
+  <form method="post" class="card reveal" id="pay-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1>{{ t('step_payment') }}</h1>
+
+    <div class="credit-card" aria-hidden="true" id="cc-visual">
+      <div class="cc-chip"></div>
+      <div class="cc-brand" id="cc-brand">Caspian Pay</div>
+      <div class="cc-number" id="cc-number">•••• •••• •••• ••••</div>
+      <div class="cc-row"><span id="cc-holder">{{ t('card_holder') | upper }}</span><span id="cc-expiry">MM/YY</span></div>
+    </div>
+
+    {% if cards %}
+    <h3>{{ t('saved_cards') }}</h3>
+    <div class="card-choices">
+      {% for c in cards %}
+      <label class="card-choice">
+        <input type="radio" name="card_choice" value="saved:{{ c.id }}"
+               {{ 'checked' if form.card_choice == 'saved:%d' % c.id or (not form.card_choice and loop.first) }}
+               data-brand="{{ c.brand }}" data-last4="{{ c.last4 }}" data-holder="{{ c.holder }}" data-expiry="{{ c.expiry }}">
+        <span><b>{{ c.label }}</b><br><small class="muted">{{ c.brand }} •••• {{ c.last4 }} · {{ c.expiry }}</small></span>
+        <span class="balance">${{ c.balance }}</span>
+      </label>
+      {% endfor %}
+      <label class="card-choice">
+        <input type="radio" name="card_choice" value="new" {{ 'checked' if form.card_choice == 'new' }}>
+        <span><b>{{ t('use_new_card') }}</b></span>
+      </label>
+    </div>
+    {% else %}
+      <input type="hidden" name="card_choice" value="new">
+    {% endif %}
+
+    <div class="new-card" id="new-card" {% if cards and form.card_choice != 'new' %}hidden{% endif %}>
+      {{ card_fields(form) }}
+      <div class="save-row">
+        <label class="check"><input type="checkbox" name="save_card" value="1" {{ 'checked' if form.save_card }}> {{ t('save_card') }}</label>
+        <input name="card_label" value="{{ form.card_label or '' }}" maxlength="40" placeholder="{{ t('card_label_ph') }}" class="small-input" aria-label="{{ t('card_label') }}">
+      </div>
+    </div>
+
+    <div class="timer timer-inline" id="timer" aria-live="polite">
+      <small>{{ t('seats_held_for') }}</small> <b id="timer-text">--:--</b>
+    </div>
+
+    <div class="actions">
+      <a class="link" href="{{ url_for('choose_seats', reference=booking.reference) }}">← {{ t('step_seats') }}</a>
+      <button class="pill pill-sun" type="submit">{{ t('pay_amount', total=trip.total) }}</button>
+    </div>
+    <p class="muted small">
+      {% for leg, seat_list in chosen.items() %}
+        {{ t('outbound') if leg == 'out' else t('return') }}: {{ seat_list | join(", ") }}{% if not loop.last %} · {% endif %}
+      {% endfor %}
+    </p>
+  </form>
+  {% include "summary.html" %}
+</div>
+
+<div class="processing" id="processing" hidden>
+  <div class="card processing-card">
+    <div class="spinner" aria-hidden="true">✈</div>
+    <p>{{ t('processing') }}</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  startCountdown({{ seconds_left if seconds_left is not none else 0 }},
+                 "{{ url_for('expired', reference=booking.reference) }}");
+</script>
+<script src="{{ url_for('static', filename='js/payment.js') }}"></script>
+{% endblock %}

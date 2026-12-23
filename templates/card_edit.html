@@ -1,0 +1,25 @@
+{% extends "sheet.html" %}
+{% from "_macros.html" import card_fields with context %}
+{% block title %}{{ t('saved_cards') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<form method="post" class="card reveal narrow" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h1>{{ t('edit_card') if card else t('new_card') }}</h1>
+  <label class="field"><span>{{ t('card_label') }}</span>
+    <input name="label" value="{{ card.label if card else '' }}" maxlength="40" placeholder="{{ t('card_label_ph') }}"></label>
+  {% if card %}
+    <p><b>{{ card.brand }} •••• {{ card.last4 }}</b> <span class="muted small">{{ t('card_number_fixed') }}</span></p>
+    <label class="field"><span>{{ t('card_holder') }}</span><input name="holder" value="{{ card.holder }}" maxlength="40"></label>
+    <div class="field-row">
+      <label class="field"><span>{{ t('card_expiry') }}</span><input name="expiry" value="{{ card.expiry }}" placeholder="MM/YY" maxlength="5"></label>
+      <label class="field"><span>CVV</span><input name="cvv" value="{{ card.balance }}" inputmode="numeric" maxlength="4"></label>
+    </div>
+  {% else %}
+    {{ card_fields({}) }}
+  {% endif %}
+  <div class="actions">
+    <a class="link" href="{{ url_for('account.settings') }}#cards">← {{ t('settings') }}</a>
+    <button class="pill pill-sun" type="submit">{{ t('save') }}</button>
+  </div>
+</form>
+{% endblock %}

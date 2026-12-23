@@ -1,0 +1,69 @@
+{% extends "sheet.html" %}
+{% from "_macros.html" import identity_fields with context %}
+{% block title %}{{ t('step_passengers') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="two-col">
+  <form method="post" class="reveal" id="pax-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card">
+      <h1>{{ t('who_flies') }}</h1>
+    </div>
+
+    {% for person in people %}
+    {% set i = loop.index0 %}
+    <fieldset class="card passenger" data-index="{{ i }}">
+      <legend class="sr-only">{{ t('passenger_n', n=loop.index) }}</legend>
+      <div class="passenger-head">
+        <h3>{{ t('passenger_n', n=loop.index) }}</h3>
+        {% if saved %}
+        <label class="saved-pick">
+          <span class="sr-only">{{ t('use_saved') }}</span>
+          <select data-saved-select>
+            <option value="">{{ t('use_saved') }}…</option>
+            {% for s in saved %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
+      </div>
+
+      {{ identity_fields("p%d_" % i, person, nationalities) }}
+
+      <div class="passport-photo">
+        <div class="photo-drop">
+          <img alt="" hidden data-photo-preview>
+          <div class="scan-line" hidden></div>
+          <span class="photo-empty" data-photo-empty>{{ t('photo_empty') }}</span>
+        </div>
+        <div class="photo-side">
+          <b>{{ t('photo_title') }}</b>
+          <p class="muted small">{{ t('photo_help') }}</p>
+          <label class="pill pill-small">
+            {{ t('photo_choose') }}
+            <input type="file" accept="image/*" hidden data-photo-input>
+          </label>
+          <button type="button" class="pill pill-small pill-sun" data-photo-check disabled>{{ t('photo_check') }}</button>
+          <p class="photo-status" data-photo-status role="status"></p>
+          <input type="hidden" name="p{{ i }}_photo_ok" value="{{ '1' if person.photo_ok else '0' }}" data-photo-ok>
+        </div>
+      </div>
+
+      <div class="save-row">
+        <label class="check"><input type="checkbox" name="p{{ i }}_save" value="1" {{ 'checked' if person.save }}> {{ t('save_identity') }}</label>
+        <input name="p{{ i }}_label" value="{{ person.label or '' }}" maxlength="40" placeholder="{{ t('identity_label_ph') }}" class="small-input" aria-label="{{ t('identity_label') }}">
+      </div>
+    </fieldset>
+    {% endfor %}
+
+    <div class="actions">
+      <a class="link" href="{{ url_for('baggage') }}">← {{ t('step_baggage') }}</a>
+      <button class="pill pill-sun" type="submit">{{ t('choose_seats') }} →</button>
+    </div>
+    <p class="muted small">{{ t('timer_starts_note') }}</p>
+  </form>
+  {% include "summary.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.SAVED_IDENTITIES = {{ saved | tojson }};</script>
+<script src="{{ url_for('static', filename='js/passengers.js') }}"></script>
+{% endblock %}

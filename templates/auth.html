@@ -1,0 +1,32 @@
+{% extends "sheet.html" %}
+{% block title %}{{ t('create_account') if mode == "register" else t('log_in') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<div class="auth">
+  <form method="post" class="card reveal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1 class="sr-only">{{ t('create_account') if mode == "register" else t('log_in') }}</h1>
+    <div class="tabs">
+      <a class="{{ 'active' if mode == 'login' }}" href="{{ url_for('auth.login', next=next) }}">{{ t('log_in') }}</a>
+      <a class="{{ 'active' if mode == 'register' }}" href="{{ url_for('auth.register', next=next) }}">{{ t('create_account') }}</a>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if mode == "register" %}
+    <label class="field"><span>{{ t('your_name') }}</span><input name="name" required minlength="2" autocomplete="name" value="{{ request.form.name }}"></label>
+    {% endif %}
+    <label class="field"><span>{{ t('email') }}</span><input name="email" type="email" required autocomplete="email" value="{{ request.form.email }}"></label>
+    <label class="field"><span>{{ t('password') }}</span><input name="password" type="password" required minlength="6"
+      autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
+    {% if mode == "register" %}
+    <label class="field"><span>{{ t('password_again') }}</span><input name="confirm" type="password" required minlength="6" autocomplete="new-password"></label>
+    <p class="muted small">{{ t('register_code_note') }}</p>
+    {% endif %}
+    <button class="pill pill-sun pill-block" type="submit">{{ t('create_account') if mode == "register" else t('log_in') }}</button>
+    {% if mode == "login" %}
+    <p class="center"><a class="link" href="{{ url_for('auth.forgot') }}">{{ t('forgot_password') }}</a></p>
+    <div class="or-line"><span>{{ t('or') }}</span></div>
+    <button class="pill pill-block" type="submit" name="method" value="code" formnovalidate>{{ t('login_with_code') }}</button>
+    <p class="muted small center">{{ t('login_code_note') }}</p>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

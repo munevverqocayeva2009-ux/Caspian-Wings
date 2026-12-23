@@ -1,0 +1,16 @@
+{% extends "sheet.html" %}
+{% from "_macros.html" import identity_fields with context %}
+{% block title %}{{ t('saved_identities') }} · Caspian Wings{% endblock %}
+{% block sheet %}
+<form method="post" class="card reveal narrow" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h1>{{ t('edit_identity') if identity_id else t('new_identity') }}</h1>
+  <label class="field"><span>{{ t('identity_label') }}</span>
+    <input name="label" value="{{ data.label or '' }}" maxlength="40" placeholder="{{ t('identity_label_ph') }}"></label>
+  {{ identity_fields("", data, nationalities_list) }}
+  <div class="actions">
+    <a class="link" href="{{ url_for('account.settings') }}#identities">← {{ t('settings') }}</a>
+    <button class="pill pill-sun" type="submit">{{ t('save') }}</button>
+  </div>
+</form>
+{% endblock %}

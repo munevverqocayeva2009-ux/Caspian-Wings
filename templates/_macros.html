@@ -1,0 +1,56 @@
+{# Reusable form pieces #}
+
+{% macro identity_fields(prefix, data, nationalities) %}
+<div class="field-row">
+  <label class="field"><span>{{ t('first_name') }}</span>
+    <input name="{{ prefix }}first_name" value="{{ data.first_name or '' }}" required maxlength="40" autocomplete="off" data-f="first_name"></label>
+  <label class="field"><span>{{ t('last_name') }}</span>
+    <input name="{{ prefix }}last_name" value="{{ data.last_name or '' }}" required maxlength="40" autocomplete="off" data-f="last_name"></label>
+</div>
+<div class="field-row field-row-3">
+  <label class="field"><span>{{ t('birth_date') }}</span>
+    <input type="date" name="{{ prefix }}birth_date" value="{{ data.birth_date or '' }}" required data-f="birth_date"></label>
+  <label class="field"><span>{{ t('gender') }}</span>
+    <select name="{{ prefix }}gender" required data-f="gender">
+      <option value="">—</option>
+      <option value="F" {{ 'selected' if data.gender == 'F' }}>{{ t('female') }}</option>
+      <option value="M" {{ 'selected' if data.gender == 'M' }}>{{ t('male') }}</option>
+    </select></label>
+  <label class="field"><span>{{ t('nationality') }}</span>
+    <select name="{{ prefix }}nationality" required data-f="nationality" class="nationality">
+      <option value="">—</option>
+      {% for code in nationalities %}
+        <option value="{{ code }}" {{ 'selected' if data.nationality == code }}>{{ nationality_name(code) }}</option>
+      {% endfor %}
+    </select></label>
+</div>
+<div class="field-row field-row-3">
+  <label class="field"><span>{{ t('passport_no') }}</span>
+    <input name="{{ prefix }}passport_no" value="{{ data.passport_no or '' }}" required maxlength="9" placeholder="C1234567" class="upper" autocomplete="off" data-f="passport_no"></label>
+  <label class="field"><span>{{ t('passport_expiry') }}</span>
+    <input type="date" name="{{ prefix }}passport_expiry" value="{{ data.passport_expiry or '' }}" required data-f="passport_expiry"></label>
+  <label class="field"><span>{{ t('fin') }} <small class="muted fin-note">{{ t('fin_note') }}</small></span>
+    <input name="{{ prefix }}fin" value="{{ data.fin or '' }}" maxlength="7" placeholder="5ABC12D" class="upper" autocomplete="off" data-f="fin"></label>
+</div>
+{% endmacro %}
+
+{% macro card_fields(form) %}
+<label class="field"><span>{{ t('card_holder') }}</span>
+  <input name="holder" value="{{ form.holder or '' }}" maxlength="40" autocomplete="off" id="cc-holder-in"></label>
+<label class="field"><span>{{ t('card_number') }}</span>
+  <input name="number" inputmode="numeric" maxlength="23" placeholder="4242 4242 4242 4242" autocomplete="off" id="cc-number-in"></label>
+<div class="field-row">
+  <label class="field"><span>{{ t('card_expiry') }}</span>
+    <input name="expiry" value="{{ form.expiry or '' }}" placeholder="MM/YY" maxlength="5" autocomplete="off" id="cc-expiry-in"></label>
+  <label class="field"><span>CVV</span>
+    <input name="cvv" inputmode="numeric" maxlength="4" placeholder="500" autocomplete="off" id="cc-cvv-in"></label>
+</div>
+{% endmacro %}
+
+{% macro code_boxes() %}
+{# Six boxes for the code. JavaScript (common.js) joins them into the hidden "code" field. #}
+<div class="code-boxes" data-code-boxes>
+  {% for i in range(6) %}<input inputmode="numeric" maxlength="1" aria-label="{{ t('digit_n', n=i + 1) }}" autocomplete="one-time-code">{% endfor %}
+  <input type="hidden" name="code">
+</div>
+{% endmacro %}
