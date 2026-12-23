@@ -1,5 +1,9 @@
 # Caspian Wings: airline booking website
 
+*Live demo:* https://mehemmed.pythonanywhere.com
+
+Demo mode: email is not set up, so verification codes are shown on screen. Do not enter real personal data.
+
 A class project built with **Python (Flask)** and **SQLite**.
 You choose two cities on a 3D globe, a plane flies between them, then you pick a day
 (one way or round trip), baggage, passenger and passport details, seats, and pay with a fake card.
